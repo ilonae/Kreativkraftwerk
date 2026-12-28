@@ -75,18 +75,19 @@ export default {
     }
 
     // ─── Validate + normalise text fields ───
-    const name = str(parsed.name, 200);
-    if (!name) return json({ error: "name_required" }, 422, corsHeaders);
-
+    const name     = str(parsed.name, 200);
     const field    = str(parsed.field, 200);
     const contact  = str(parsed.contact, 200);
     const bio      = str(parsed.bio, 4000);
     const hashtags = cleanList(parsed.hashtags, 60, 20, s => s.replace(/^#/, ""));
     const socials  = cleanList(parsed.socials, 300, 20, s => s, s => /^https?:\/\//i.test(s));
 
-    if (!field && !contact && !bio && !hashtags.length && !socials.length && !parsed.photo) {
-      return json({ error: "nothing_submitted" }, 422, corsHeaders);
-    }
+    // Required: name, field, contact (valid email), at least one hashtag.
+    if (!name)                                               return json({ error: "name_required" },     422, corsHeaders);
+    if (!field)                                              return json({ error: "field_required" },    422, corsHeaders);
+    if (!contact || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact))
+                                                             return json({ error: "contact_required" },  422, corsHeaders);
+    if (!hashtags.length)                                    return json({ error: "hashtags_required" }, 422, corsHeaders);
 
     // ─── Env check ───
     const spaceId     = env.CONTENTFUL_SPACE_ID;
