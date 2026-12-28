@@ -477,8 +477,8 @@
     <div class="intro-inner">
       <h2>Join the collective network.</h2>
       <p>
-        Fill out your profile below. Only your <strong>name</strong> is required — everything else is up to you.
-        Skip any fields you don't want to publish; empty fields simply won't appear on your card.
+        Fill out your profile below. <strong>Name, discipline, contact email and at least one hashtag</strong>
+        are required. Bio, socials and portrait photo are optional — skip any you don't want to publish.
       </p>
       <p>
         When you're done, click <strong>Submit profile</strong> — your details go straight into
@@ -504,13 +504,13 @@
         </div>
 
         <div class="field">
-          <label for="field">Discipline / Field</label>
-          <input class="input" id="field" name="field" type="text" placeholder="e.g. Architecture & Spatial Design" />
+          <label for="field">Discipline / Field <span class="req">*</span></label>
+          <input class="input" id="field" name="field" type="text" placeholder="e.g. Architecture & Spatial Design" required />
         </div>
 
         <div class="field">
-          <label for="contact">Contact email</label>
-          <input class="input" id="contact" name="contact" type="email" placeholder="e.g. andrea@kreativkraftwerk.de" />
+          <label for="contact">Contact email <span class="req">*</span></label>
+          <input class="input" id="contact" name="contact" type="email" placeholder="e.g. andrea@kreativkraftwerk.de" required />
         </div>
       </div>
 
@@ -540,8 +540,8 @@
 
       <!-- HASHTAGS -->
       <div class="section">
-        <span class="section-label">Hashtags</span>
-        <p class="section-help">Free-form tags describing your practice. Type a word and press Enter to add. Click a chip to remove it.</p>
+        <span class="section-label">Hashtags <span class="req">*</span></span>
+        <p class="section-help">Free-form tags describing your practice. Type a word and press Enter to add. Click a chip to remove it. At least one is required.</p>
         <div class="chip-input-wrap" id="chip-wrap">
           <input id="hashtag-input" type="text" placeholder="#painting, #installation, #research…" />
         </div>
@@ -923,14 +923,25 @@
     }
 
     // ─── Validation ───
-    function requireName(d) {
-      if (!d.name) {
-        document.getElementById("name").focus();
-        flashStatus("Please enter your name first.", false);
+    // Returns true if all required fields are filled; otherwise focuses the
+    // first missing one, flashes a status message, and returns false.
+    function requireAll(d) {
+      const checks = [
+        { ok: !!d.name,                          id: "name",          msg: "Please enter your name." },
+        { ok: !!d.field,                         id: "field",         msg: "Please enter your discipline / field." },
+        { ok: /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.contact), id: "contact", msg: "Please enter a valid contact email." },
+        { ok: d.hashtags.length > 0,             id: "hashtag-input", msg: "Please add at least one hashtag." },
+      ];
+      const first = checks.find(c => !c.ok);
+      if (first) {
+        document.getElementById(first.id)?.focus();
+        flashStatus(first.msg, false);
         return false;
       }
       return true;
     }
+    // Back-compat shim for mailto/copy/download handlers below.
+    const requireName = requireAll;
 
     // ─── Submit: mailto ───
     document.getElementById("btn-mailto").addEventListener("click", () => {
